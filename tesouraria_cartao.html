@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PRASO · Tesouraria</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --praso:       #3B5FC0;
+  --praso-dark:  #2A4499;
+  --praso-light: #EEF2FF;
+  --praso-mid:   #C7D2F5;
+  --bg:          #F8F9FC;
+  --surface:     #FFFFFF;
+  --border:      #E2E8F0;
+  --border2:     #CBD5E1;
+  --text:        #0F172A;
+  --text2:       #475569;
+  --muted:       #94A3B8;
+  --ok:          #16A34A;
+  --ok-bg:       #F0FDF4;
+  --ok-border:   #86EFAC;
+  --pend:        #DC2626;
+  --pend-bg:     #FEF2F2;
+  --pend-border: #FECACA;
+  --warn:        #D97706;
+  --warn-bg:     #FFFBEB;
+  --shadow:      0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:   0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.05);
+  --shadow-lg:   0 10px 15px rgba(0,0,0,.08), 0 4px 6px rgba(0,0,0,.04);
+  --radius:      10px;
+  --font:        'Inter', sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; min-height: 100vh; }
+
+/* ── HEADER ── */
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 28px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+  box-shadow: var(--shadow);
+}
+.logo {
+  display: flex; align-items: center; gap: 12px;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: var(--praso);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  color: white; font-weight: 800; font-size: 15px;
+  letter-spacing: -0.5px;
+}
+.logo-text { font-size: 16px; font-weight: 700; color: var(--text); }
+.logo-text span { color: var(--praso); }
+.logo-sub { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 1px; }
+.header-right { display: flex; gap: 8px; align-items: center; }
+
+/* ── BUTTONS ── */
+button { font-family: var(--font); cursor: pointer; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; padding: 0 16px; height: 36px; }
+.btn-primary { background: var(--praso); color: white; }
+.btn-primary:hover { background: var(--praso-dark); }
+.btn-outline { background: white; color: var(--praso); border: 1.5px solid var(--praso); }
+.btn-outline:hover { background: var(--praso-light); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:hover { background: var(--bg); border-color: var(--border2); }
+.btn-danger { background: var(--pend-bg); color: var(--pend); border: 1px solid var(--pend-border); }
+.btn-danger:hover { background: #FEE2E2; }
+.btn-success { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-border); }
+.btn-success:hover { background: #DCFCE7; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ── MAIN ── */
+.main { padding: 24px 28px; max-width: 1400px; margin: 0 auto; }
+
+/* ── UPLOAD ── */
+#upload-zone {
+  border: 2px dashed var(--praso-mid);
+  border-radius: 16px;
+  padding: 56px 40px;
+  text-align: center;
+  cursor: pointer;
+  background: var(--praso-light);
+  transition: all .2s;
+  margin-bottom: 24px;
+}
+#upload-zone:hover, #upload-zone.drag { border-color: var(--praso); background: #E0E7FF; }
+#upload-zone .up-icon { font-size: 38px; margin-bottom: 12px; }
+#upload-zone h2 { font-size: 17px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+#upload-zone p { color: var(--text2); font-size: 13px; }
+#upload-zone .up-hint { margin-top: 10px; font-size: 11px; color: var(--muted); background: white; display: inline-block; padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border); }
+#file-input { display: none; }
+
+/* ── STATS ── */
+.stats-bar { display: grid; grid-template-columns: repeat(4,1fr); gap: 14px; margin-bottom: 20px; }
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 14px;
+}
+.stat-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.stat-icon.blue { background: var(--praso-light); }
+.stat-icon.green { background: var(--ok-bg); }
+.stat-icon.red { background: var(--pend-bg); }
+.stat-icon.yellow { background: var(--warn-bg); }
+.stat-info .label { font-size: 11px; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: .6px; }
+.stat-info .value { font-size: 24px; font-weight: 800; color: var(--text); line-height: 1.2; margin-top: 2px; }
+.stat-info .value.blue { color: var(--praso); }
+.stat-info .value.green { color: var(--ok); }
+.stat-info .value.red { color: var(--pend); }
+.stat-info .value.yellow { color: var(--warn); }
+
+/* ── TOOLBAR ── */
+.toolbar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  margin-bottom: 14px;
+  box-shadow: var(--shadow);
+}
+.search-wrap { position: relative; }
+.search-wrap input { padding-left: 34px; width: 220px; }
+.search-wrap .search-icon { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 14px; pointer-events: none; }
+.toolbar input, .toolbar select {
+  background: var(--bg);
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  color: var(--text);
+  padding: 0 12px;
+  height: 36px;
+  font-family: var(--font);
+  font-size: 13px;
+  outline: none;
+}
+.toolbar input:focus, .toolbar select:focus { border-color: var(--praso); box-shadow: 0 0 0 3px rgba(59,95,192,.12); }
+.toolbar-right { margin-left: auto; display: flex; gap: 8px; }
+.divider { width: 1px; height: 24px; background: var(--border); margin: 0 2px; }
+
+/* ── TABLE ── */
+.table-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+table { width: 100%; border-collapse: collapse; }
+thead th {
+  background: var(--bg);
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+thead th:hover { color: var(--praso); }
+thead th.sorted { color: var(--praso); }
+tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; }
+tbody tr:last-child { border-bottom: none; }
+tbody tr:hover { background: #FAFBFF; }
+tbody td { padding: 10px 14px; font-size: 13px; vertical-align: middle; }
+
+/* ── BADGES ── */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.badge.ok   { background: var(--ok-bg);   color: var(--ok);   border: 1px solid var(--ok-border); }
+.badge.pend { background: var(--pend-bg); color: var(--pend); border: 1px solid var(--pend-border); }
+.badge.auto { background: var(--praso-light); color: var(--praso); border: 1px solid var(--praso-mid); }
+.badge.fat  { background: var(--bg); color: var(--text2); border: 1px solid var(--border2); font-size: 10px; }
+
+.truncate { max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.text-muted { color: var(--muted); }
+.text-praso { color: var(--praso); font-weight: 500; }
+.mono { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; }
+
+/* ── CHECKBOX ── */
+input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--praso); cursor: pointer; }
+
+/* ── ROW ACTIONS ── */
+.icon-btn { background: transparent; border: 1px solid var(--border); border-radius: 6px; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 13px; transition: all .15s; color: var(--text2); }
+.icon-btn:hover { border-color: var(--praso); color: var(--praso); background: var(--praso-light); }
+
+/* ── PAGINATION ── */
+.pagination { display: flex; gap: 4px; align-items: center; justify-content: center; padding: 14px; border-top: 1px solid var(--border); }
+.page-btn { background: white; border: 1px solid var(--border); color: var(--text2); width: 32px; height: 32px; border-radius: 7px; font-size: 13px; padding: 0; }
+.page-btn:hover { border-color: var(--praso); color: var(--praso); }
+.page-btn.active { background: var(--praso); color: white; border-color: var(--praso); }
+.page-info { color: var(--muted); font-size: 12px; padding: 0 10px; }
+
+/* ── EMPTY ── */
+.empty { text-align: center; padding: 60px 20px; color: var(--muted); }
+.empty .icon { font-size: 36px; margin-bottom: 10px; }
+.empty p { font-size: 13px; }
+
+/* ── MODAL ── */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,.4); z-index: 200; align-items: center; justify-content: center; backdrop-filter: blur(2px); }
+.overlay.open { display: flex; }
+.modal {
+  background: white;
+  border-radius: 14px;
+  width: 620px;
+  max-width: 95vw;
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow-lg);
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+.modal-header {
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h3 { font-size: 16px; font-weight: 700; }
+.modal-close { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; padding: 0; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+.modal-close:hover { background: var(--bg); color: var(--text); }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 8px; justify-content: flex-end; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-group { display: flex; flex-direction: column; gap: 5px; }
+.form-group.full { grid-column: 1/-1; }
+.form-group label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .6px; }
+.form-group input, .form-group textarea, .form-group select {
+  background: var(--bg); border: 1px solid var(--border2); border-radius: 7px;
+  color: var(--text); padding: 9px 12px; font-family: var(--font); font-size: 13px; outline: none;
+}
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus { border-color: var(--praso); box-shadow: 0 0 0 3px rgba(59,95,192,.1); }
+.form-group input[readonly] { background: var(--bg); color: var(--text2); cursor: default; }
+.form-group textarea { resize: vertical; min-height: 72px; }
+.section-divider { grid-column: 1/-1; border-top: 1px solid var(--border); padding-top: 14px; margin-top: 4px; }
+.section-label { font-size: 11px; font-weight: 700; color: var(--praso); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+
+/* ── SLACK MODAL ── */
+.slack-person {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .15s;
+  margin-bottom: 8px;
+}
+.slack-person:hover { border-color: var(--praso); background: var(--praso-light); }
+.slack-person.selected { border-color: var(--praso); background: var(--praso-light); }
+.slack-person input[type=checkbox] { flex-shrink: 0; }
+.slack-person-info { flex: 1; }
+.slack-person-name { font-weight: 600; font-size: 13px; }
+.slack-person-count { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.slack-log { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; font-family: monospace; font-size: 11px; max-height: 130px; overflow-y: auto; margin-top: 14px; display: none; }
+.log-ok { color: var(--ok); }
+.log-err { color: var(--pend); }
+.log-info { color: var(--muted); }
+.slack-empty { text-align: center; padding: 20px; color: var(--ok); font-weight: 600; font-size: 13px; }
+.token-field { background: var(--bg); border: 1px solid var(--border2); border-radius: 7px; color: var(--text); padding: 9px 12px; font-family: monospace; font-size: 12px; outline: none; width: 100%; }
+.token-field:focus { border-color: var(--praso); box-shadow: 0 0 0 3px rgba(59,95,192,.1); }
+
+/* ── TOAST ── */
+#toast { position: fixed; bottom: 24px; right: 24px; background: white; border: 1px solid var(--border); border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 600; z-index: 999; transform: translateY(70px); opacity: 0; transition: all .25s; pointer-events: none; box-shadow: var(--shadow-md); display: flex; align-items: center; gap: 8px; }
+#toast.show { transform: translateY(0); opacity: 1; }
+#toast.success { border-left: 3px solid var(--ok); }
+#toast.error   { border-left: 3px solid var(--pend); }
+
+/* ── SELECT ALL BAR ── */
+.select-bar { background: var(--praso-light); border: 1px solid var(--praso-mid); border-radius: 8px; padding: 10px 14px; display: none; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 13px; color: var(--praso); font-weight: 600; }
+.select-bar.show { display: flex; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">P</div>
+    <div>
+      <div class="logo-text">PRASO <span>·</span> Tesouraria</div>
+      <div class="logo-sub">Gestão do Cartão Corporativo</div>
+    </div>
+  </div>
+  <div id="loading-bar" style="display:none;position:absolute;bottom:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#3B5FC0 0%,#7B9EF0 50%,#3B5FC0 100%);background-size:200% 100%;animation:loading-slide 1.2s linear infinite"></div>
+  <div id="saved-indicator" style="position:absolute;bottom:8px;right:28px;font-size:11px;color:#16A34A;font-weight:600;opacity:0;transition:opacity .5s;display:flex;align-items:center;gap:4px">✓ Salvo</div>
+  <div class="header-right">
+    <button class="btn-ghost" onclick="showAPIConfig()" title="Configurar URL da API">⚙️ API</button>
+    <button class="btn-ghost" onclick="openSlackModal()">💬 Notificar Slack</button>
+
+    <button class="btn-outline" onclick="exportSankhya()">⬇ Exportar Sankhya</button>
+    <button class="btn-primary" onclick="document.getElementById('file-input').click()">+ Importar Fatura</button>
+    <input type="file" id="file-input" accept=".xlsx,.xls" onchange="handleFile(event)" style="display:none">
+
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- Upload -->
+  <div id="upload-zone" onclick="document.getElementById('file-input').click()" ondragover="onDrag(event)" ondrop="onDrop(event)" ondragleave="this.classList.remove('drag')">
+    <div class="up-icon">📂</div>
+    <h2>Importar fatura Clara</h2>
+    <p>Arraste o arquivo .xlsx exportado da Clara ou clique para selecionar</p>
+    <div style="display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap">
+      <div class="up-hint">Suporta múltiplas faturas acumuladas</div>
+
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar" id="stats-bar" style="display:none">
+    <div class="stat-card">
+      <div class="stat-icon blue">📋</div>
+      <div class="stat-info"><div class="label">Total despesas</div><div class="value blue" id="s-total">0</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon green">✅</div>
+      <div class="stat-info"><div class="label">Justificadas</div><div class="value green" id="s-ok">0</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon red">⏳</div>
+      <div class="stat-info"><div class="label">Pendentes</div><div class="value red" id="s-pend">0</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow">⚡</div>
+      <div class="stat-info"><div class="label">Recorrentes auto</div><div class="value yellow" id="s-rec">0</div></div>
+    </div>
+  </div>
+
+  <!-- Totais por fatura -->
+  <div id="faturas-resumo" style="display:none;margin-bottom:14px">
+    <div id="faturas-cards" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+  </div>
+
+  <!-- Toolbar -->
+  <div class="toolbar" id="toolbar" style="display:none">
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input type="text" id="search" placeholder="Buscar transação, titular..." oninput="applyFilters()">
+    </div>
+    <div class="divider"></div>
+    <select id="fil-fatura" onchange="applyFilters()"><option value="">Todas as faturas</option></select>
+    <select id="fil-titular" onchange="applyFilters()"><option value="">Todos os titulares</option></select>
+    <select id="fil-status" onchange="applyFilters()">
+      <option value="">Todos os status</option>
+      <option value="Justificada">✅ Justificadas</option>
+      <option value="Pendente">⏳ Pendentes</option>
+    </select>
+    <div class="toolbar-right">
+      <button class="btn-ghost" onclick="clearAll()">🗑 Limpar</button>
+    </div>
+  </div>
+
+  <!-- Select bar -->
+  <div class="select-bar" id="select-bar">
+    <span id="select-count">0 selecionadas</span>
+    <button class="btn-success" onclick="openJustifyModal()">✅ Justificar selecionadas</button>
+    <button class="btn-ghost" style="margin-left:auto;font-size:12px" onclick="clearSelection()">Limpar seleção</button>
+  </div>
+
+  <!-- Table -->
+  <div class="table-card" id="table-card" style="display:none">
+    <table>
+      <thead>
+        <tr>
+          <th style="width:36px"><input type="checkbox" id="check-all" onchange="toggleAll(this)"></th>
+          <th onclick="sortBy('fatura')">Fatura</th>
+          <th onclick="sortBy('data')">Data Transação</th>
+          <th onclick="sortBy('titular')">Titular</th>
+          <th onclick="sortBy('transacao')">Transação</th>
+          <th onclick="sortBy('valorBRL')">Valor</th>
+          <th onclick="sortBy('historico')">Histórico Sankhya</th>
+          <th onclick="sortBy('justificativa')">Justificativa</th>
+          <th onclick="sortBy('status')">Status</th>
+          <th style="width:40px"></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div class="pagination" id="pagination"></div>
+  </div>
+
+</div>
+
+<!-- Edit Modal -->
+<div class="overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Editar despesa</h3>
+      <button class="modal-close" onclick="closeModal('edit-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label>Transação</label><input id="e-transacao" readonly></div>
+        <div class="form-group"><label>Titular</label><input id="e-titular" readonly></div>
+        <div class="form-group"><label>Data</label><input id="e-data" readonly></div>
+        <div class="form-group"><label>Valor em R$</label><input id="e-valor" readonly></div>
+        <div class="form-group"><label>Categoria</label><input id="e-categoria" readonly></div>
+        <div class="form-group full"><label>Justificativa</label><textarea id="e-justificativa" placeholder="Descreva o motivo da despesa..."></textarea></div>
+        <div class="section-divider">
+          <div class="section-label">🏦 Campos Sankhya</div>
+          <div class="form-grid">
+            <div class="form-group"><label>CODPARC</label><input id="e-codparc"></div>
+            <div class="form-group"><label>CODNAT</label><input id="e-codnat"></div>
+            <div class="form-group"><label>Natureza</label><input id="e-natureza"></div>
+            <div class="form-group"><label>CODCENCUS</label><input id="e-codcencus"></div>
+            <div class="form-group"><label>Centro de resultado</label><input id="e-centro"></div>
+            <div class="form-group"><label>NUMNOTA</label><input id="e-numnota"></div>
+            <div class="form-group"><label>DTVENC</label><input id="e-dtvenc" placeholder="dd/mm/aaaa"></div>
+            <div class="form-group full"><label>HISTORICO</label><input id="e-historico"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-danger" onclick="deletarDespesa()" style="margin-right:auto">🗑 Excluir</button>
+      <button class="btn-ghost" onclick="closeModal('edit-modal')">Cancelar</button>
+      <button class="btn-primary" onclick="saveEdit()">💾 Salvar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Justify Modal -->
+<div class="overlay" id="justify-modal">
+  <div class="modal" style="width:460px">
+    <div class="modal-header">
+      <h3>✅ Justificar em massa</h3>
+      <button class="modal-close" onclick="closeModal('justify-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Justificativa para todas as selecionadas</label>
+        <textarea id="j-text" placeholder="Ex: Despesa aprovada conforme política interna..." style="min-height:90px;margin-top:6px;background:var(--bg);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:9px 12px;font-family:var(--font);font-size:13px;outline:none;width:100%;resize:vertical"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('justify-modal')">Cancelar</button>
+      <button class="btn-primary" onclick="applyBulkJustify()">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Slack Modal -->
+<div class="overlay" id="slack-modal">
+  <div class="modal" style="width:560px">
+    <div class="modal-header">
+      <h3>💬 Notificar pendências no Slack</h3>
+      <button class="modal-close" onclick="closeModal('slack-modal')">✕</button>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
+
+      <div class="form-group">
+        <label>Bot Token <span style="color:var(--muted);font-weight:400;text-transform:none">(xoxb-...)</span></label>
+        <input type="password" class="token-field" id="slack-token" placeholder="xoxb-..." oninput="saveToken()">
+        <span style="font-size:11px;color:var(--muted);margin-top:4px">api.slack.com/apps → OAuth & Permissions → Bot User OAuth Token</span>
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:10px">Selecione quem notificar:</div>
+        <div id="slack-people-list"></div>
+      </div>
+
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" style="font-size:12px;height:30px" onclick="selectAllPeople(true)">Selecionar todos</button>
+        <button class="btn-ghost" style="font-size:12px;height:30px" onclick="selectAllPeople(false)">Desmarcar todos</button>
+      </div>
+
+      <div class="slack-log" id="slack-log"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" onclick="closeModal('slack-modal')">Cancelar</button>
+      <button class="btn-primary" id="btn-send-slack" onclick="sendSlack()">📨 Enviar notificações</button>
+    </div>
+  </div>
+</div>
+
+<!-- API Config Modal -->
+<div class="overlay" id="api-config-modal">
+  <div class="modal" style="width:520px">
+    <div class="modal-header">
+      <h3>⚙️ Configurar API do Google Sheets</h3>
+    </div>
+    <div class="modal-body" style="display:flex;flex-direction:column;gap:16px">
+      <div style="background:#EEF2FF;border:1px solid #C7D2F5;border-radius:10px;padding:16px;font-size:13px;line-height:1.7;color:#1e3a5f">
+        <strong>Como configurar (1 vez só):</strong><br>
+        1. Abra a planilha nova no Google Sheets<br>
+        2. Clique em <strong>Extensões → Apps Script</strong><br>
+        3. Cole o código do arquivo <strong>api_clara.gs</strong><br>
+        4. Clique em <strong>Implantar → Nova implantação</strong><br>
+        5. Tipo: <strong>Aplicativo da Web</strong><br>
+        6. Executar como: <strong>Eu</strong> · Acesso: <strong>Qualquer pessoa</strong><br>
+        7. Copie a URL gerada e cole abaixo
+      </div>
+      <div class="form-group">
+        <label>URL da Web App (Apps Script)</label>
+        <input type="text" id="api-url-input" placeholder="https://script.google.com/macros/s/..." style="background:var(--bg);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:9px 12px;font-family:monospace;font-size:12px;outline:none;width:100%;margin-top:6px">
+        <span style="font-size:11px;color:var(--muted);margin-top:4px;display:block">A URL fica salva automaticamente para os próximos acessos</span>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-primary" onclick="saveAPIUrl()">✓ Salvar e conectar</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── RECORRENTES ───────────────────────────────────────────────
+const REC = [
+  {k:'facebk',     p:16650,c:4030200,n:'Anúncios TV / rádio / jornais / revistas',cc:10508000,ct:'AQUISIÇÃO', h:'COMPRA: TRAFEGO PAGO (META ADS)',      j:'Tráfego pago Meta Ads'},
+  {k:'meta ads',   p:16650,c:4030200,n:'Anúncios TV / rádio / jornais / revistas',cc:10508000,ct:'AQUISIÇÃO', h:'COMPRA: TRAFEGO PAGO (META ADS)',      j:'Tráfego pago Meta Ads'},
+  {k:'google ads', p:377,  c:4030200,n:'Anúncios TV / rádio / jornais / revistas',cc:10508000,ct:'AQUISIÇÃO', h:'DL *GOOGLE ADS98187794',               j:'Tráfego pago Google Ads'},
+  {k:'shopify',    p:22555,c:6060000,n:'Softwares / Licenças de uso',cc:10205000,ct:'OVERHEAD',   h:'LICENCA SOFTWARE: SHOPIFY',              j:'Licença Shopify'},
+  {k:'anthropic',  p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: ANTHROPIC/CLAUDE TEAM', j:'Licença Anthropic Claude'},
+  {k:'figma',      p:23995,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: FIGMA',                j:'Licença Figma'},
+  {k:'github',     p:22635,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: GITHUB, INC.',         j:'Licença GitHub'},
+  {k:'bitwarden',  p:48780,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: BITWARDEN',            j:'Licença Bitwarden'},
+  {k:'mixpanel',   p:23948,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: MIXPANEL, INC.',       j:'Licença Mixpanel'},
+  {k:'retool',     p:22655,c:6060000,n:'Softwares / Licenças de uso',cc:10205000,ct:'OVERHEAD',   h:'FERRAMENTA DE INTEGRAÇÃO: RETOOL',       j:'Licença Retool'},
+  {k:'vercel',     p:76229,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: VERCEL',               j:'Licença Vercel'},
+  {k:'pipefy',     p:68918,c:6060000,n:'Softwares / Licenças de uso',cc:10205000,ct:'OVERHEAD',   h:'LICENCA SOFTWARE: PIPEFY',               j:'Licença Pipefy'},
+  {k:'hostinger',  p:34454,c:6060000,n:'Softwares / Licenças de uso',cc:10508000,ct:'AQUISIÇÃO',  h:'LICENCA SOFTWARE: HOSTINGER',           j:'Licença Hostinger'},
+  {k:'openai',     p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: OPENAI/CHATGPT',       j:'Licença OpenAI'},
+  {k:'chatgpt',    p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: OPENAI/CHATGPT',       j:'Licença ChatGPT'},
+  {k:'microsoft',  p:22560,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENÇA SOFTWARE: MICROSOFT',            j:'Licença Microsoft'},
+  {k:'jitter',     p:16650,c:6060000,n:'Softwares / Licenças de uso',cc:10904000,ct:'TRADE-ADS',  h:'LICENCA SOFTWARE: JITTER.VIDEO',         j:'Licença Jitter Video'},
+  {k:'algolia',    p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: ALGOLIA',              j:'Licença Algolia'},
+  {k:'short.io',   p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: SHORT.IO',             j:'Licença Short.io'},
+  {k:'linear.app', p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: LINEAR',               j:'Licença Linear'},
+  {k:'fivetran',   p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: FIVETRAN',             j:'Licença Fivetran'},
+  {k:'sentry',     p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: SENTRY',               j:'Licença Sentry'},
+  {k:'intercom',   p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: INTERCOM',             j:'Licença Intercom'},
+  {k:'airtable',   p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: AIRTABLE',             j:'Licença Airtable'},
+  {k:'cursor',     p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: CURSOR',               j:'Licença Cursor'},
+  {k:'adobe',      p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: ADOBE',                j:'Licença Adobe'},
+  {k:'unxpose',    p:22622,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA', h:'LICENCA SOFTWARE: UNXPOSE',              j:'Licença Unxpose'},
+  {k:'google workspace',p:377,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA',h:'LICENÇA SOFTWARE: GOOGLE GSUITE_PRASO.CO',j:'Licença Google Workspace'},
+  {k:'google cloud',    p:377,c:6060000,n:'Softwares / Licenças de uso',cc:11300000,ct:'TECNOLOGIA',h:'LICENÇA SOFTWARE: GOOGLE CLOUD_PRASO.CO', j:'Licença Google Cloud'},
+];
+
+function findRec(t) {
+  const tl = t.toLowerCase();
+  return REC.find(r => tl.includes(r.k)) || null;
+}
+
+// ── ESTADO ────────────────────────────────────────────────────
+let despesas = [], filtered = [], editIdx = null;
+let sortField = 'data', sortAsc = true, page = 1;
+const PER_PAGE = 30;
+
+// ── APPS SCRIPT API CONFIG ────────────────────────────────────
+// Cole aqui a URL da Web App após publicar o Apps Script
+let API_URL = localStorage.getItem('praso_api_url') || '';
+
+// ── STORAGE (Apps Script + localStorage como cache) ───────────
+
+let _saveTimer = null;
+
+// Salva localmente imediato + envia para o Sheets com debounce
+function save() {
+  try { localStorage.setItem('praso_d', JSON.stringify(despesas)); } catch(e) {}
+  showSaved();
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => syncAPI(), 1500);
+}
+
+// Envia todas as despesas para o Sheets via API
+// Proxy local — evita CORS ao chamar o Apps Script
+const PROXY = 'http://localhost:3000/api';
+
+async function syncAPI() {
+  if (!API_URL) return;
+  try {
+    showLoading(true);
+    await fetch(PROXY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ acao: 'salvar', despesas })
+    });
+  } catch(e) { console.warn('Sync error:', e); }
+  finally { showLoading(false); }
+}
+
+async function loadFromDrive() {
+  // Mostra cache local imediatamente
+  try {
+    const cache = localStorage.getItem('praso_d');
+    if (cache) {
+      const parsed = JSON.parse(cache);
+      if (parsed.length) { despesas = parsed; applyFilters(); updateStats(); updateUI(); }
+    }
+  } catch(e) {}
+
+  if (!API_URL) {
+    setTimeout(() => showAPIConfig(), 800);
+    return;
+  }
+
+  try {
+    showLoading(true);
+    const resp = await fetch(PROXY + '?acao=carregar');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    if (data.erro) throw new Error(data.erro);
+    const rows = data.despesas || [];
+    if (rows.length > 0) {
+      despesas = rows.map(r => ({
+        ...r,
+        isRec: r.isRec === 'TRUE' || r.isRec === true,
+        status: (r.justificativa && String(r.justificativa).trim()) ? 'Justificada' : 'Pendente'
+      }));
+      try { localStorage.setItem('praso_d', JSON.stringify(despesas)); } catch(e) {}
+      applyFilters(); updateStats(); updateUI();
+      toast(rows.length + ' despesas carregadas!', 'success');
+    }
+  } catch(e) {
+    console.warn('Load error:', e);
+    if (!despesas.length) toast('Erro ao carregar. Verifique a URL da API.', 'error');
+  } finally {
+    showLoading(false);
+  }
+}
+
+async function deleteFromSupabase(id) {
+  if (!API_URL) return;
+  try {
+    await fetch(PROXY, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ acao: 'deletar', id })
+    });
+  } catch(e) { console.warn('Delete error:', e); }
+}
+
+// Modal de configuração da URL da API
+function showAPIConfig() {
+  document.getElementById('api-config-modal').classList.add('open');
+}
+
+function saveAPIUrl() {
+  const url = document.getElementById('api-url-input').value.trim();
+  if (!url || !url.includes('script.google.com')) {
+    toast('URL inválida. Deve ser uma URL do Google Apps Script.', 'error');
+    return;
+  }
+  API_URL = url;
+  try { localStorage.setItem('praso_api_url', url); } catch(e) {}
+  closeModal('api-config-modal');
+  toast('API configurada! Carregando dados...', 'success');
+  loadFromDrive();
+}
+
+function showSaved() {
+  const el = document.getElementById('saved-indicator');
+  if (!el) return;
+  el.style.opacity = '1';
+  setTimeout(() => { el.style.opacity = '0'; }, 2000);
+}
+
+function saveToken() {
+  try { localStorage.setItem('praso_t', document.getElementById('slack-token').value); } catch(e) {}
+}
+
+function load() {
+  try { const t = localStorage.getItem('praso_t'); if (t) document.getElementById('slack-token').value = t; } catch(e) {}
+}
+
+function showLoading(show) {
+  const el = document.getElementById('loading-bar');
+  if (el) el.style.display = show ? 'block' : 'none';
+}
+
+// ── DATE UTILS ────────────────────────────────────────────────
+function pad(n) { return String(n).padStart(2,'0'); }
+
+function toDate(val) {
+  if (!val && val !== 0) return '';
+  if (val instanceof Date) {
+    if (isNaN(val.getTime())) return '';
+    // xlsx.js retorna UTC — compensa fuso local
+    const c = new Date(val.getTime() + val.getTimezoneOffset() * 60000);
+    return pad(c.getDate())+'/'+pad(c.getMonth()+1)+'/'+c.getFullYear();
+  }
+  const v = String(val).trim();
+  if (!v || v==='0') return '';
+  if (/^\d{2}\/\d{2}\/\d{4}$/.test(v)) return v;
+  if (v.includes('GMT') || v.includes('00:00:00')) {
+    try {
+      const d = new Date(v);
+      if (!isNaN(d)) {
+        const c = new Date(d.getTime() + d.getTimezoneOffset() * 60000);
+        return pad(c.getDate())+'/'+pad(c.getMonth()+1)+'/'+c.getFullYear();
+      }
+    } catch(e) {}
+  }
+  if (v.includes('/')) return v;
+  const n = parseFloat(v);
+  if (!isNaN(n) && n > 1) {
+    const ms = Math.round((n-25569)*86400000);
+    const c  = new Date(ms + new Date(ms).getTimezoneOffset()*60000);
+    return pad(c.getDate())+'/'+pad(c.getMonth()+1)+'/'+c.getFullYear();
+  }
+  return v;
+}
+
+function toFatura(val) {
+  const s = toDate(val);
+  if (!s || s.length < 10) return s;
+  const [,mm,yyyy] = s.split('/');
+  const nomes = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  return (nomes[parseInt(mm)]||mm)+'/'+yyyy;
+}
+
+function calcVenc(raw) {
+  if (!raw) return '';
+  let d;
+  if (raw instanceof Date) {
+    const c = new Date(raw.getTime() + raw.getTimezoneOffset()*60000);
+    d = new Date(c.getFullYear(), c.getMonth(), 24);
+  } else {
+    const v = String(raw).trim();
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(v)) {
+      const [dd,mm,yyyy] = v.split('/');
+      d = new Date(parseInt(yyyy), parseInt(mm)-1, 24);
+    } else if (!isNaN(parseFloat(v))) {
+      const ms = Math.round((parseFloat(v)-25569)*86400000);
+      const c  = new Date(ms + new Date(ms).getTimezoneOffset()*60000);
+      d = new Date(c.getFullYear(), c.getMonth(), 24);
+    } else return '';
+  }
+  if (d.getDay()===6) d.setDate(26);
+  else if (d.getDay()===0) d.setDate(25);
+  return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+}
+
+function clean(v) {
+  if (!v && v!==0) return '';
+  const s = String(v).trim();
+  if (/^[\d.]+[Ee][+\-]?\d+$/.test(s)) return String(Math.round(parseFloat(s)));
+  if (/^\d+\.0+$/.test(s)) return s.replace(/\.0+$/,'');
+  return s;
+}
+
+function norm(s) {
+  return String(s).trim().toLowerCase()
+    .replace(/[áàãâä]/g,'a').replace(/[éèêë]/g,'e')
+    .replace(/[íìîï]/g,'i').replace(/[óòõôö]/g,'o')
+    .replace(/[úùûü]/g,'u').replace(/[ç]/g,'c');
+}
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── FILE ──────────────────────────────────────────────────────
+function onDrag(e) { e.preventDefault(); document.getElementById('upload-zone').classList.add('drag'); }
+function onDrop(e) { e.preventDefault(); document.getElementById('upload-zone').classList.remove('drag'); handleFile({target:{files:e.dataTransfer.files}}); }
+
+function handleFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const wb = XLSX.read(ev.target.result, {type:'array', cellDates:true});
+      const sn = wb.SheetNames.find(n=>n==='Clara') || wb.SheetNames[0];
+      parseRows(XLSX.utils.sheet_to_json(wb.Sheets[sn], {header:1, defval:''}));
+    } catch(err) { toast('Erro: ' + err.message, 'error'); }
+  };
+  reader.readAsArrayBuffer(file);
+  e.target.value = '';
+}
+
+function parseRows(rows) {
+  let hi = -1;
+  for (let i = 0; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === 'Fatura') { hi = i; break; }
+  }
+  if (hi < 0) { toast('Cabeçalho "Fatura" não encontrado', 'error'); return; }
+
+  const hdr = rows[hi].map(h => norm(String(h)));
+  const col = (...ns) => { for (const n of ns) { const i = hdr.indexOf(norm(n)); if (i>=0) return i; } return -1; };
+
+  const iData=col('data da transacao','data da transação');
+  const iTrans=col('transacao','transação');
+  const iVBRL=col('valor em r$');
+  const iMoeda=col('moeda original');
+  const iVOrig=col('valor original');
+  const iUser=col('usuario','usuário');
+  const iLoc=col('localizacao','localização');
+  const iCat=col('categoria da compra');
+  const iComt=col('comentario','comentário');
+  const iHist=col('historico');
+  const iDTNEG=col('dtneg');
+  const iDTVENC=col('dtvenc');
+  const iNUMNOTA=col('numnota');
+  const iCODPARC=col('codparc');
+  const iCODNAT=col('codnat');
+  const iNATUR=col('natureza');
+  const iCENCUS=col('codcencus');
+  const iCENTRO=col('centro de resultado ','centro de resultado');
+  const iADID=col('ad_idexterno');
+  const iNUFIN=col('nufin');
+  const iDESOBR=col('desdobramento');
+  const iCODUSU=col('codusu');
+  const iDTALTER=col('dtalter');
+  const iDHMOV=col('dhmov');
+
+  const get = (r,i) => (i>=0 && i<r.length) ? r[i] : '';
+
+  // Preserva edições existentes
+  const ex = {};
+  despesas.forEach(d => { ex[d.id] = d; });
+
+  const novas = [];
+  for (let i = hi+1; i < rows.length; i++) {
+    const r = rows[i];
+    const trans = String(get(r,iTrans)||'').trim();
+    const vbrl  = String(get(r,iVBRL)||'').trim();
+    if (!trans && !vbrl) continue;
+    const titular = String(get(r,iUser)||'').trim();
+    if (!titular) continue;
+
+    const dataRaw  = get(r,iData);
+    const dtnegRaw = get(r,iDTNEG);
+    const fatRaw   = get(r,0); // coluna A = Fatura
+    const data     = toDate(dataRaw);
+    const dtneg    = dtnegRaw ? toDate(dtnegRaw) : data;
+    const fatura   = toFatura(fatRaw);
+
+    const dtvRaw = get(r,iDTVENC);
+    const dtvenc = (dtvRaw && String(dtvRaw).trim() && String(dtvRaw).trim()!=='0')
+      ? toDate(dtvRaw) : calcVenc(dtnegRaw||dataRaw);
+
+    const hist    = String(get(r,iHist)||'').trim();
+    const histEx  = (hist && hist.toUpperCase()!==trans.toUpperCase()) ? hist : '';
+    const comt    = String(get(r,iComt)||'').trim();
+    const rec     = findRec(trans);
+
+    const id = `${fatura}|${dtneg}|${trans}|${titular}`.replace(/\s+/g,'_');
+    const e  = ex[id];
+
+    const justif = e?.justificativa || comt || (rec?rec.j:'') || histEx;
+    const status = justif ? 'Justificada' : 'Pendente';
+    const isRec  = !!rec && !comt && !histEx && !e?.justificativa;
+
+    novas.push({
+      id, fatura, data, dtneg, dtvenc, titular, transacao:trans, valorBRL:vbrl,
+      moeda:    String(get(r,iMoeda)||'').trim(),
+      valorOrig:String(get(r,iVOrig)||'').trim(),
+      categoria:String(get(r,iCat)||'').trim(),
+      localizacao:String(get(r,iLoc)||'').trim(),
+      historico: e?.historico  || (rec?rec.h:histEx),
+      justificativa:justif, status, isRec,
+      adid:   clean(get(r,iADID)),
+      nufin:  clean(get(r,iNUFIN)),
+      codemp: 2,
+      desdobr:clean(get(r,iDESOBR))||1,
+      numnota:e?.numnota  ||clean(get(r,iNUMNOTA)),
+      codparc:e?.codparc  ||(rec?rec.p:clean(get(r,iCODPARC))),
+      codbco:341, codctab:3,
+      codnat: e?.codnat   ||(rec?rec.c:clean(get(r,iCODNAT))),
+      natureza:e?.natureza||(rec?rec.n:String(get(r,iNATUR)||'').trim()),
+      codcencus:e?.codcencus||(rec?rec.cc:clean(get(r,iCENCUS))),
+      centro: e?.centro   ||(rec?rec.ct:String(get(r,iCENTRO)||'').trim()),
+      codtiptit:45, vlrdesdob:vbrl, recdesp:-1, provisao:'N', origem:'F',
+      dtalter:toDate(get(r,iDTALTER)),
+      dhmov:  toDate(get(r,iDHMOV)),
+      codusu: clean(get(r,iCODUSU)),
+      codtipoper:1600,
+    });
+  }
+
+  // Mescla: mantém existentes de outras faturas + substitui da fatura importada
+  const faturasNovas = new Set(novas.map(d=>d.fatura));
+  const mantidas = despesas.filter(d => !faturasNovas.has(d.fatura));
+  despesas = [...mantidas, ...novas];
+
+  save();
+  applyFilters();
+  updateStats();
+  updateUI();
+  toast(`${novas.length} despesas importadas (${faturasNovas.size} fatura(s))!`, 'success');
+}
+
+// ── FILTROS & SORT ────────────────────────────────────────────
+function applyFilters() {
+  const search  = (document.getElementById('search')?.value||'').toLowerCase();
+  const fatura  = document.getElementById('fil-fatura')?.value||'';
+  const titular = document.getElementById('fil-titular')?.value||'';
+  const status  = document.getElementById('fil-status')?.value||'';
+
+  filtered = despesas.filter(d => {
+    if (fatura  && d.fatura !== fatura)                         return false;
+    if (titular && d.titular.trim() !== titular.trim())         return false;
+    if (status  && d.status !== status)                         return false;
+    if (search) {
+      const h = [d.transacao,d.titular,d.justificativa,d.historico,d.categoria].join(' ').toLowerCase();
+      if (!h.includes(search)) return false;
+    }
+    return true;
+  });
+
+  filtered.sort((a,b) => {
+    let av = a[sortField]||'', bv = b[sortField]||'';
+    if (sortField==='valorBRL') { av=parseFloat(String(av).replace(',','.')); bv=parseFloat(String(bv).replace(',','.')); }
+    return sortAsc ? (av>bv?1:-1) : (av<bv?1:-1);
+  });
+
+  page = 1;
+  renderTable();
+  updateStats();
+  updateSelectBar();
+  renderFaturasResumo();
+}
+
+function sortBy(f) {
+  if (sortField===f) sortAsc=!sortAsc; else { sortField=f; sortAsc=true; }
+  applyFilters();
+}
+
+// ── RENDER ────────────────────────────────────────────────────
+function renderTable() {
+  const tbody = document.getElementById('tbody');
+  const start = (page-1)*PER_PAGE;
+  const slice = filtered.slice(start, start+PER_PAGE);
+
+  if (!slice.length) {
+    tbody.innerHTML = `<tr><td colspan="10"><div class="empty"><div class="icon">🔍</div><p>Nenhuma despesa encontrada</p></div></td></tr>`;
+    document.getElementById('pagination').innerHTML = '';
+    return;
+  }
+
+  tbody.innerHTML = slice.map((d,ri) => {
+    const gi = start+ri;
+    const bc = d.status==='Justificada' ? (d.isRec?'auto':'ok') : 'pend';
+    const bt = d.status==='Justificada' ? (d.isRec?'⚡ Auto':'✅ Ok') : '⏳ Pendente';
+    return `<tr>
+      <td><input type="checkbox" class="row-check" data-idx="${gi}" onchange="updateSelectBar()"></td>
+      <td><span class="badge fat">${esc(d.fatura||'')}</span></td>
+      <td class="mono" style="color:var(--text2)">${d.data||''}</td>
+      <td style="font-weight:500">${esc(d.titular)}</td>
+      <td><span class="truncate" title="${esc(d.transacao)}">${esc(d.transacao)}</span></td>
+      <td class="mono" style="font-weight:600">R$ ${d.valorBRL||''}</td>
+      <td><span class="truncate text-praso" title="${esc(d.historico||'')}" style="max-width:140px">${d.historico?esc(d.historico):'<span class="text-muted">—</span>'}</span></td>
+      <td><span class="truncate" title="${esc(d.justificativa||'')}" style="max-width:140px">${d.justificativa?esc(d.justificativa):'<span class="text-muted">—</span>'}</span></td>
+      <td><span class="badge ${bc}">${bt}</span></td>
+      <td><button class="icon-btn" onclick="openEdit(${gi})" title="Editar">✏️</button></td>
+    </tr>`;
+  }).join('');
+
+  renderPagination();
+}
+
+function renderPagination() {
+  const total = Math.ceil(filtered.length/PER_PAGE);
+  if (total<=1) { document.getElementById('pagination').innerHTML=''; return; }
+  let html='';
+  if (page>1) html+=`<button class="page-btn" onclick="goPage(${page-1})">‹</button>`;
+  for (let i=1;i<=total;i++) {
+    if (i===1||i===total||Math.abs(i-page)<=2)
+      html+=`<button class="page-btn ${i===page?'active':''}" onclick="goPage(${i})">${i}</button>`;
+    else if (Math.abs(i-page)===3)
+      html+=`<span class="page-info">…</span>`;
+  }
+  if (page<total) html+=`<button class="page-btn" onclick="goPage(${page+1})">›</button>`;
+  html+=`<span class="page-info">${filtered.length} despesas</span>`;
+  document.getElementById('pagination').innerHTML=html;
+}
+
+function goPage(p) { page=p; renderTable(); }
+
+function updateStats() {
+  const base = (filtered.length && filtered.length < despesas.length) ? filtered : despesas;
+  document.getElementById('s-total').textContent = base.length;
+  document.getElementById('s-ok').textContent    = base.filter(d=>d.status==='Justificada').length;
+  document.getElementById('s-pend').textContent  = base.filter(d=>d.status==='Pendente').length;
+  document.getElementById('s-rec').textContent   = base.filter(d=>d.isRec).length;
+}
+
+function calcTotaisFatura() {
+  const por = {};
+  despesas.forEach(d => {
+    if (!por[d.fatura]) por[d.fatura] = { total: 0, pend: 0, qtd: 0 };
+    const v = parseFloat(String(d.valorBRL || '0').replace(',', '.')) || 0;
+    por[d.fatura].total += v;
+    por[d.fatura].qtd++;
+    if (d.status === 'Pendente') por[d.fatura].pend++;
+  });
+  return por;
+}
+
+function renderFaturasResumo() {
+  const por = calcTotaisFatura();
+  const MESES = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const faturas = Object.keys(por).sort((a, b) => {
+    const pa = a.split('/'), pb = b.split('/');
+    const ya = parseInt(pa[1]||0), yb = parseInt(pb[1]||0);
+    if (ya !== yb) return ya - yb;
+    return MESES.indexOf(pa[0]) - MESES.indexOf(pb[0]);
+  });
+
+  const container = document.getElementById('faturas-cards');
+  container.innerHTML = faturas.map(f => {
+    const info = por[f];
+    const total = info.total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+    const hasPend = info.pend > 0;
+    const fatFiltro = document.getElementById('fil-fatura')?.value || '';
+    const ativo = fatFiltro === f;
+    return `<div onclick="filtrarFatura('${f}')" style="
+      background:${ativo ? '#3B5FC0' : 'white'};
+      border:1.5px solid ${ativo ? '#3B5FC0' : (hasPend ? '#FECACA' : '#86EFAC')};
+      border-radius:10px;padding:12px 16px;cursor:pointer;
+      transition:all .15s;min-width:160px;flex:1;max-width:220px;
+      box-shadow:0 1px 3px rgba(0,0,0,.06)">
+      <div style="font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:${ativo?'rgba(255,255,255,.7)':'#94A3B8'};margin-bottom:4px">Fatura</div>
+      <div style="font-size:16px;font-weight:800;color:${ativo?'white':'#0F172A'};margin-bottom:6px">${f}</div>
+      <div style="font-size:18px;font-weight:700;color:${ativo?'white':'#3B5FC0'};margin-bottom:6px">${total}</div>
+      <div style="font-size:11px;color:${ativo?'rgba(255,255,255,.8)':'#94A3B8'}">${info.qtd} despesas · ${hasPend ? `<span style="color:${ativo?'#FCA5A5':'#DC2626'}">${info.pend} pendente(s)</span>` : '<span style="color:#16A34A">✓ Ok</span>'}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('faturas-resumo').style.display = faturas.length ? 'block' : 'none';
+}
+
+function filtrarFatura(f) {
+  const sel = document.getElementById('fil-fatura');
+  if (!sel) return;
+  sel.value = sel.value === f ? '' : f;
+  applyFilters();
+  renderFaturasResumo();
+}
+
+function updateUI() {
+  const has = despesas.length > 0;
+  document.getElementById('upload-zone').style.display = has?'none':'block';
+  document.getElementById('stats-bar').style.display   = has?'grid':'none';
+  document.getElementById('toolbar').style.display     = has?'flex':'none';
+  document.getElementById('table-card').style.display  = has?'block':'none';
+  if (!has) { document.getElementById('faturas-resumo').style.display='none'; return; }
+  renderFaturasResumo();
+
+  const MESES = ['','Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+  const faturas = [...new Set(despesas.map(d=>d.fatura).filter(Boolean))].sort((a,b)=>{
+    const pa=a.split('/'), pb=b.split('/');
+    const ya=parseInt(pa[1]||0), yb=parseInt(pb[1]||0);
+    if (ya!==yb) return ya-yb;
+    return MESES.indexOf(pa[0])-MESES.indexOf(pb[0]);
+  });
+  document.getElementById('fil-fatura').innerHTML =
+    '<option value="">Todas as faturas</option>' + faturas.map(f=>`<option value="${f}">${f}</option>`).join('');
+
+  const titulares = [...new Set(despesas.map(d=>d.titular))].sort();
+  document.getElementById('fil-titular').innerHTML =
+    '<option value="">Todos os titulares</option>' + titulares.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('');
+}
+
+// ── SELECTION ─────────────────────────────────────────────────
+function toggleAll(cb) {
+  document.querySelectorAll('.row-check').forEach(c=>c.checked=cb.checked);
+  updateSelectBar();
+}
+
+function updateSelectBar() {
+  const sel = document.querySelectorAll('.row-check:checked').length;
+  const bar = document.getElementById('select-bar');
+  bar.className = sel > 0 ? 'select-bar show' : 'select-bar';
+  document.getElementById('select-count').textContent = `${sel} selecionada(s)`;
+}
+
+function clearSelection() {
+  document.querySelectorAll('.row-check').forEach(c=>c.checked=false);
+  document.getElementById('check-all').checked=false;
+  updateSelectBar();
+}
+
+// ── EDIT ──────────────────────────────────────────────────────
+function openEdit(idx) {
+  editIdx=idx;
+  const d=filtered[idx];
+  document.getElementById('e-transacao').value  = d.transacao||'';
+  document.getElementById('e-titular').value    = d.titular||'';
+  document.getElementById('e-data').value       = d.data||'';
+  document.getElementById('e-valor').value      = 'R$ '+(d.valorBRL||'');
+  document.getElementById('e-categoria').value  = d.categoria||'';
+  document.getElementById('e-justificativa').value = d.justificativa||'';
+  document.getElementById('e-codparc').value    = d.codparc||'';
+  document.getElementById('e-codnat').value     = d.codnat||'';
+  document.getElementById('e-natureza').value   = d.natureza||'';
+  document.getElementById('e-codcencus').value  = d.codcencus||'';
+  document.getElementById('e-centro').value     = d.centro||'';
+  document.getElementById('e-numnota').value    = d.numnota||'';
+  document.getElementById('e-dtvenc').value     = d.dtvenc||'';
+  document.getElementById('e-historico').value  = d.historico||'';
+  document.getElementById('edit-modal').classList.add('open');
+}
+
+function deletarDespesa() {
+  const d = filtered[editIdx];
+  if (!confirm('Excluir a despesa "' + d.transacao + '" de R$ ' + d.valorBRL + '?')) return;
+  const ri = despesas.findIndex(x => x.id === d.id);
+  if (ri >= 0) {
+    deleteFromSupabase(d.id);
+    despesas.splice(ri, 1);
+    try { localStorage.setItem('praso_d', JSON.stringify(despesas)); } catch(e) {}
+  }
+  applyFilters(); updateStats(); updateUI();
+  closeModal('edit-modal');
+  toast('Despesa excluída!', 'success');
+}
+
+function saveEdit() {
+  const d=filtered[editIdx];
+  const ri=despesas.findIndex(x=>x.id===d.id);
+  if (ri<0) return;
+  const j=document.getElementById('e-justificativa').value.trim();
+  despesas[ri]={...despesas[ri],
+    justificativa:j, status:j?'Justificada':'Pendente', isRec:false,
+    codparc:   document.getElementById('e-codparc').value.trim(),
+    codnat:    document.getElementById('e-codnat').value.trim(),
+    natureza:  document.getElementById('e-natureza').value.trim(),
+    codcencus: document.getElementById('e-codcencus').value.trim(),
+    centro:    document.getElementById('e-centro').value.trim(),
+    numnota:   document.getElementById('e-numnota').value.trim(),
+    dtvenc:    document.getElementById('e-dtvenc').value.trim(),
+    historico: document.getElementById('e-historico').value.trim(),
+  };
+  save(); applyFilters();
+  closeModal('edit-modal');
+  toast('Despesa salva!','success');
+}
+
+// ── BULK JUSTIFY ──────────────────────────────────────────────
+function openJustifyModal() { document.getElementById('justify-modal').classList.add('open'); }
+
+function applyBulkJustify() {
+  const text=document.getElementById('j-text').value.trim();
+  if (!text) { toast('Digite uma justificativa','error'); return; }
+  const sel=[...document.querySelectorAll('.row-check:checked')].map(c=>parseInt(c.dataset.idx));
+  sel.forEach(gi=>{
+    const d=filtered[gi];
+    const ri=despesas.findIndex(x=>x.id===d.id);
+    if (ri>=0) { despesas[ri].justificativa=text; despesas[ri].status='Justificada'; despesas[ri].isRec=false; }
+  });
+  save(); applyFilters(); clearSelection();
+  closeModal('justify-modal');
+  document.getElementById('j-text').value='';
+  toast(`${sel.length} despesa(s) justificadas!`,'success');
+}
+
+// ── EXPORT ────────────────────────────────────────────────────
+function exportSankhya() {
+  if (!despesas.length) { toast('Nenhum dado','error'); return; }
+  const src = filtered.length < despesas.length ? filtered : despesas;
+  const hdrs=['AD_IDEXTERNO','NUFIN','CODEMP','DTNEG','DESDOBRAMENTO','NUMNOTA','DTVENC','CODPARC','CODBCO','CODCTABCOINT','CODNAT','Natureza','CODCENCUS','Centro de resultado','CODTIPTIT','HISTORICO','VLRDESDOB','RECDESP','PROVISAO','ORIGEM','DTALTER','DHMOV','CODUSU','CODTIPOPER'];
+  const rows=src.map(d=>[d.adid,d.nufin,d.codemp,d.dtneg,d.desdobr,d.numnota,d.dtvenc,d.codparc,d.codbco,d.codctab,d.codnat,d.natureza,d.codcencus,d.centro,d.codtiptit,d.historico,d.vlrdesdob,d.recdesp,d.provisao,d.origem,d.dtalter,d.dhmov,d.codusu,d.codtipoper]);
+  const ws=XLSX.utils.aoa_to_sheet([hdrs,...rows]);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Sankhya');
+  XLSX.writeFile(wb,'sankhya_importacao.xlsx');
+  toast('Sankhya exportado!','success');
+}
+
+// ── SLACK ─────────────────────────────────────────────────────
+function openSlackModal() {
+  // Pega titulares com pendências (respeita filtro de fatura ativo)
+  const fatFil = document.getElementById('fil-fatura')?.value||'';
+  const pendentes = despesas.filter(d=>d.status==='Pendente' && (!fatFil||d.fatura===fatFil));
+
+  const por={};
+  pendentes.forEach(d=>{ if(!por[d.titular]) por[d.titular]=[]; por[d.titular].push(d); });
+
+  const list=document.getElementById('slack-people-list');
+  const tits=Object.keys(por).sort();
+
+  if (!tits.length) {
+    list.innerHTML='<div class="slack-empty">✅ Nenhuma pendência para notificar!</div>';
+  } else {
+    list.innerHTML=tits.map(t=>`
+      <label class="slack-person" onclick="togglePerson(this)">
+        <input type="checkbox" name="slack-person" value="${esc(t)}" checked onchange="this.closest('.slack-person').classList.toggle('selected',this.checked)">
+        <div class="slack-person-info">
+          <div class="slack-person-name">${esc(t)}</div>
+          <div class="slack-person-count">${por[t].length} despesa(s) pendente(s)</div>
+        </div>
+        <span class="badge pend">${por[t].length}</span>
+      </label>
+    `).join('');
+    // marca selected inicial
+    list.querySelectorAll('.slack-person').forEach(el=>el.classList.add('selected'));
+  }
+
+  document.getElementById('slack-log').style.display='none';
+  document.getElementById('slack-log').innerHTML='';
+  document.getElementById('slack-modal').classList.add('open');
+}
+
+function togglePerson(label) {
+  // Evita duplo toggle (click no checkbox vs click no label)
+}
+
+function selectAllPeople(sel) {
+  document.querySelectorAll('[name=slack-person]').forEach(cb=>{
+    cb.checked=sel;
+    cb.closest('.slack-person').classList.toggle('selected',sel);
+  });
+}
+
+function logS(msg,tipo) {
+  const el=document.getElementById('slack-log');
+  el.style.display='block';
+  const cls=tipo==='ok'?'log-ok':tipo==='erro'?'log-err':'log-info';
+  el.innerHTML+=`<div class="${cls}">${msg}</div>`;
+  el.scrollTop=el.scrollHeight;
+}
+
+async function sendSlack() {
+  const token=document.getElementById('slack-token').value.trim();
+  if (!token||!token.startsWith('xoxb-')) { toast('Token inválido (deve começar com xoxb-)','error'); return; }
+
+  const selecionados=[...document.querySelectorAll('[name=slack-person]:checked')].map(cb=>cb.value);
+  if (!selecionados.length) { toast('Selecione ao menos um titular','error'); return; }
+
+  const fatFil=document.getElementById('fil-fatura')?.value||'';
+  const pendentes=despesas.filter(d=>d.status==='Pendente' && (!fatFil||d.fatura===fatFil));
+  const por={};
+  pendentes.forEach(d=>{ if(!por[d.titular]) por[d.titular]=[]; por[d.titular].push(d); });
+
+  const btn=document.getElementById('btn-send-slack');
+  btn.disabled=true; btn.textContent='⏳ Enviando...';
+  document.getElementById('slack-log').innerHTML='';
+  document.getElementById('slack-log').style.display='block';
+
+  logS('Buscando usuários no Slack...','info');
+
+  // Busca usuários
+  let usersMap={};
+  try {
+    const resp=await fetch('https://slack.com/api/users.list?limit=200',{headers:{'Authorization':'Bearer '+token}});
+    const data=await resp.json();
+    if (!data.ok) throw new Error(data.error||'Erro ao buscar usuários');
+    data.members.forEach(u=>{
+      if (u.deleted||u.is_bot) return;
+      const display=(u.profile?.display_name||'').toLowerCase().trim();
+      const real   =(u.profile?.real_name   ||'').toLowerCase().trim();
+      const name   =(u.name                 ||'').toLowerCase().trim();
+      if (display) usersMap[display]=u.id;
+      if (real)    usersMap[real]   =u.id;
+      if (name)    usersMap[name]   =u.id;
+    });
+    logS(`${Object.keys(usersMap).length} usuários carregados.`,'ok');
+  } catch(e) {
+    logS('Erro ao buscar usuários: '+e.message,'erro');
+    btn.disabled=false; btn.textContent='📨 Enviar notificações'; return;
+  }
+
+  let enviados=0, erros=0;
+  for (const titular of selecionados) {
+    const itens=por[titular]||[];
+    if (!itens.length) continue;
+
+    // Busca userId por nome
+    const nNorm=titular.toLowerCase().trim();
+    const partes=nNorm.split(' ');
+    const prim=partes[0]||'';
+    const ult=partes[partes.length-1]||'';
+    let userId = usersMap[nNorm]
+      || usersMap[partes.slice(0,2).join(' ')]
+      || Object.keys(usersMap).find(k=>k.includes(prim)&&k.includes(ult))
+      || Object.keys(usersMap).find(k=>k.startsWith(prim));
+    if (userId && typeof userId==='string' && !userId.startsWith('U'))
+      userId=usersMap[userId];
+
+    if (!userId) {
+      logS(`❌ ${titular} — não encontrado no Slack`,'erro'); erros++; continue;
+    }
+
+    const fatura=itens[0]?.fatura||'';
+    const linhas=itens.slice(0,15).map(d=>`• *${d.transacao}* — R$ ${d.valorBRL} (${d.data})`).join('\n');
+    const extra=itens.length>15?`\n_...e mais ${itens.length-15} itens._`:'';
+    const texto=`:credit_card: *Despesas pendentes — Fatura ${fatura}*\n\nOlá, *${titular.split(' ')[0]}*! Você tem *${itens.length} despesa(s)* aguardando justificativa no cartão corporativo PRASO:\n\n${linhas}${extra}\n\n_Entre em contato com a tesouraria para justificar cada despesa._`;
+
+    try {
+      const dmR=await fetch('https://slack.com/api/conversations.open',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({users:userId})});
+      const dmD=await dmR.json();
+      if (!dmD.ok) throw new Error(dmD.error||'Erro ao abrir DM');
+
+      const msgR=await fetch('https://slack.com/api/chat.postMessage',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({channel:dmD.channel.id,text:texto,mrkdwn:true})});
+      const msgD=await msgR.json();
+      if (!msgD.ok) throw new Error(msgD.error||'Erro ao enviar');
+
+      logS(`✅ ${titular} — DM enviada (${itens.length} pendência(s))`,'ok'); enviados++;
+    } catch(e) {
+      logS(`❌ ${titular} — ${e.message}`,'erro'); erros++;
+    }
+
+    await new Promise(r=>setTimeout(r,300));
+  }
+
+  btn.disabled=false; btn.textContent='📨 Enviar notificações';
+  if (enviados>0) toast(`${enviados} DM(s) enviada(s)!`,'success');
+  if (erros>0)    toast(`${erros} não encontrado(s) no Slack`,'error');
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function clearAll() {
+  if (!confirm('Limpar todos os dados? Esta ação não pode ser desfeita.')) return;
+  despesas=[]; filtered=[];
+  try { localStorage.removeItem('praso_d'); } catch(e) {}
+  updateUI(); updateStats();
+  document.getElementById('upload-zone').style.display='block';
+  document.getElementById('faturas-resumo').style.display='none';
+  toast('Dados limpos!','success');
+}
+
+let _tt;
+function toast(msg,type='success') {
+  const el=document.getElementById('toast');
+  const ic=type==='success'?'✅':'❌';
+  el.innerHTML=`${ic} ${msg}`;
+  el.className=`show ${type}`;
+  clearTimeout(_tt);
+  _tt=setTimeout(()=>el.className='',3500);
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+load();
+// Mostra cache local imediatamente enquanto autentica no Drive
+try {
+  const cache = localStorage.getItem('praso_d');
+  if (cache) {
+    despesas = JSON.parse(cache);
+    if (despesas.length) { applyFilters(); updateStats(); updateUI(); }
+  }
+} catch(e) {}
+// Carrega dados atualizados do Google Drive
+loadFromDrive();
+</script>
+</body>
+</html>
